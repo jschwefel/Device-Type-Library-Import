@@ -36,16 +36,16 @@ class DTLRepo:
         return os.path.join(self.get_absolute_path(), 'module-types')
 
     def slug_format(self, name):
-        return re_sub('\W+', '-', name.lower())
+        return re_sub('W+', '-', name.lower())
 
     def pull_repo(self):
         try:
             self.handle.log("Package devicetype-library is already installed, "
                             + f"updating {self.get_absolute_path()}")
             self.repo = Repo(self.repo_path)
-            if not self.repo.remotes.origin.url.endswith('.git'):
-                self.handle.exception("GitInvalidRepositoryError", self.repo.remotes.origin.url,
-                                      f"Origin URL {self.repo.remotes.origin.url} does not end with .git")
+            # if not self.repo.remotes.origin.url.endswith('.git'):
+            #     self.handle.exception("GitInvalidRepositoryError", self.repo.remotes.origin.url,
+            #                           f"Origin URL {self.repo.remotes.origin.url} does not end with .git")
             self.repo.remotes.origin.pull()
             self.repo.git.checkout(self.branch)
             self.handle.verbose_log(
@@ -97,10 +97,10 @@ class DTLRepo:
 
                 # Save file location to resolve any relative paths for images
                 data['src'] = file
-
-            if slugs and True not in [True if s.casefold() in data['slug'].casefold() else False for s in slugs]:
-                self.handle.verbose_log(f"Skipping {data['model']}")
-                continue
+            if 'slug' in data:
+                if slugs and True not in [True if s.casefold() in data['slug'].casefold() else False for s in slugs]:
+                    self.handle.verbose_log(f"Skipping {data['model']}")
+                    continue
 
             deviceTypes.append(data)
         return deviceTypes

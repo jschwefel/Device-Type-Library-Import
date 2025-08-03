@@ -15,23 +15,29 @@ def main():
     args = settings.args
 
     netbox = NetBox(settings)
-    files, vendors = settings.dtl_repo.get_devices(
+    module_files, vendors = settings.dtl_repo.get_devices(
         f'{settings.dtl_repo.repo_path}/device-types/', args.vendors)
 
     settings.handle.log(f'{len(vendors)} Vendors Found')
-    device_types = settings.dtl_repo.parse_files(files, slugs=args.slugs)
+    device_types = settings.dtl_repo.parse_files(module_files, slugs=args.slugs)
     settings.handle.log(f'{len(device_types)} Device-Types Found')
     netbox.create_manufacturers(vendors)
     netbox.create_device_types(device_types)
 
     if netbox.modules:
+        settings.handle.log("Modules Enabled. Creating Module Type Profiles...")
+        (module_profile_files, vendors) = settings.dtl_repo.get_devices(
+            f'{settings.dtl_repo.repo_path}/module-type-profiles/', args.vendors)
+        settings.handle.log(f'{len(vendors)} Module Type Profile Vendors Found')
         settings.handle.log("Modules Enabled. Creating Modules...")
-        files, vendors = settings.dtl_repo.get_devices(
+        (module_files, vendors) = settings.dtl_repo.get_devices(
             f'{settings.dtl_repo.repo_path}/module-types/', args.vendors)
         settings.handle.log(f'{len(vendors)} Module Vendors Found')
-        module_types = settings.dtl_repo.parse_files(files, slugs=args.slugs)
+        module_type_profiles = settings.dtl_repo.parse_files(module_profile_files, slugs=args.slugs)
+        module_types = settings.dtl_repo.parse_files(module_files, slugs=args.slugs)
         settings.handle.log(f'{len(module_types)} Module-Types Found')
         netbox.create_manufacturers(vendors)
+        netbox.create_module_type_profiles(module_type_profiles)
         netbox.create_module_types(module_types)
 
     settings.handle.log('---')
@@ -44,6 +50,8 @@ def main():
     settings.handle.log(
         f'{netbox.counter["manufacturer"]} manufacturers created')
     if settings.NETBOX_FEATURES['modules']:
+        settings.handle.log(
+            f'{netbox.counter["module_type_profile_added"]} module type profiles created')
         settings.handle.log(
             f'{netbox.counter["module_added"]} modules created')
         settings.handle.log(

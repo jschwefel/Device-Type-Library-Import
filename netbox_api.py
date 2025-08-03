@@ -14,6 +14,7 @@ class NetBox:
             added=0,
             updated=0,
             manufacturer=0,
+            module_type_profile_added=0,
             module_added=0,
             module_port_added=0,
             images=0,
@@ -162,6 +163,12 @@ class NetBox:
                     + f'{module_type_res.model} - {module_type_res.id}')
             except KeyError:
                 try:
+                    if 'profile' in curr_mt:
+                        profile_name = curr_mt['manufacturer']['name'] + ' - ' + curr_mt['profile']
+                        profiles = self.netbox.dcim.module_type_profiles.filter(name=profile_name)
+                        for profile in profiles:
+                            curr_mt['profile'] = profile['id']
+
                     module_type_res = self.netbox.dcim.module_types.create(curr_mt)
                     self.counter.update({'module_added': 1})
                     self.handle.verbose_log(f'Module Type Created: {module_type_res.manufacturer.name} - '
@@ -184,6 +191,32 @@ class NetBox:
                 self.device_types.create_module_rear_ports(curr_mt["rear-ports"], module_type_res.id)
             if "front-ports" in curr_mt:
                 self.device_types.create_module_front_ports(curr_mt["front-ports"], module_type_res.id)
+
+    def create_module_type_profiles(self, module_type_profiles):
+        all_module_type_profiles = {}
+        for curr_nb_mtp in self.netbox.dcim.module_type_profiles.all():
+        ################
+            if curr_nb_mtp.name not in all_module_type_profiles:
+                all_module_type_profiles[curr_nb_mtp.name] = {}
+
+            all_module_type_profiles[curr_nb_mtp.name] = curr_nb_mtp
+
+
+        for curr_mtp in module_type_profiles:
+            try:
+                module_type_profile_res = all_module_type_profiles[curr_mtp['name']][curr_mtp["model"]]
+                self.handle.verbose_log(f'Module Type Profile Exists: {module_type_profile_res.name}')
+            except KeyError:
+                try:
+                    # Prefix MTP.name with "{manufacturer} - " as there will be collisions between manufacturers
+                    curr_mtp['name'] = curr_mtp['manufacturer']['name'] + ' - ' + curr_mtp['name']
+                    module_type_profile_res = self.netbox.dcim.module_type_profiles.create(curr_mtp)
+                    self.counter.update({'module_type_profile_added': 1})
+                    self.handle.verbose_log(f'Module Type Profile Created: {module_type_profile_res.name}')
+                except pynetbox.RequestError as exce:
+                    self.handle.log(f"Error '{exce.error}' creating module type profile: " +
+                        f"{curr_mtp}")
+
 
 class DeviceTypes:
     def __new__(cls, *args, **kwargs):
